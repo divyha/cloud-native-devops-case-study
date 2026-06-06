@@ -1,0 +1,16 @@
+app_name: csv-processor
+namespace: csv-processor
+image_repository: cloud-native-csv-processor
+image_tag: local
+replica_count: 1
+s3_bucket: ""
+s3_kms_key_id: ""
+s3_key_prefix: processed-csv
+max_upload_bytes: "5242880"
+rate_limit_max_requests: "60"
+rate_limit_window_ms: "60000"
+hpa_min_replicas: 1
+hpa_max_replicas: 6
+hpa_cpu_target: 70
+node_port: 30001
+irsa_role_arn: ""

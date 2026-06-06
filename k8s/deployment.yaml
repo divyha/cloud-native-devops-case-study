@@ -1,0 +1,134 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: csv-processor
+  namespace: csv-processor
+  labels:
+    app.kubernetes.io/name: csv-processor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: csv-processor
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: csv-processor
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /healthz
+        prometheus.io/port: "8080"
+    spec:
+      serviceAccountName: csv-processor
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: copy-static-files
+          image: cloud-native-csv-processor:local
+          imagePullPolicy: IfNotPresent
+          command:
+            - /nodejs/bin/node
+            - -e
+            - "require('fs').cpSync('/opt/csv-processor/src/static', '/shared-static', { recursive: true })"
+          volumeMounts:
+            - name: shared-static
+              mountPath: /shared-static
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      containers:
+        - name: app
+          image: cloud-native-csv-processor:local
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: csv-processor-config
+          env:
+            - name: S3_BUCKET
+              valueFrom:
+                secretKeyRef:
+                  name: csv-processor-secrets
+                  key: s3Bucket
+                  optional: true
+          ports:
+            - name: http-app
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http-app
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http-app
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: app-data
+              mountPath: /var/lib/csv-processor
+            - name: tmp
+              mountPath: /tmp
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - name: http
+              containerPort: 8080
+          volumeMounts:
+            - name: nginx-config
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: nginx.conf
+              readOnly: true
+            - name: shared-static
+              mountPath: /shared-static
+              readOnly: true
+            - name: nginx-cache
+              mountPath: /var/cache/nginx
+            - name: nginx-run
+              mountPath: /var/run
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            runAsUser: 101
+            runAsGroup: 101
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: shared-static
+          emptyDir: {}
+        - name: app-data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: nginx-cache
+          emptyDir: {}
+        - name: nginx-run
+          emptyDir: {}
+        - name: nginx-config
+          configMap:
+            name: csv-processor-config

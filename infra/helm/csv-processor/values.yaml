@@ -1,0 +1,54 @@
+replicaCount: 1
+
+image:
+  repository: cloud-native-csv-processor
+  tag: local
+  pullPolicy: IfNotPresent
+
+nginx:
+  image: nginx:1.27-alpine
+
+service:
+  type: ClusterIP
+  port: 80
+  nodePort: null
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+config:
+  appDataDir: /var/lib/csv-processor
+  maxUploadBytes: "5242880"
+  rateLimitMaxRequests: "60"
+  rateLimitWindowMs: "60000"
+  s3KeyPrefix: processed-csv
+  s3Bucket: ""
+  s3KmsKeyId: ""
+
+resources:
+  app:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  nginx:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi

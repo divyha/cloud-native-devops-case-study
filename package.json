@@ -1,0 +1,17 @@
+{
+  "name": "cloud-native-devops-case-study",
+  "version": "1.0.0",
+  "description": "Cloud-native CSV processor with Docker, Kubernetes, Helm, Ansible, kOps, and S3 lifecycle configuration.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.620.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

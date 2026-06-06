@@ -1,0 +1,5 @@
+- name: Render CSV processor environment configuration
+  hosts: local
+  gather_facts: false
+  roles:
+    - csv_processor

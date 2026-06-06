@@ -1,0 +1,35 @@
+replicaCount: {{ replica_count }}
+
+image:
+  repository: {{ image_repository }}
+  tag: {{ image_tag }}
+  pullPolicy: IfNotPresent
+
+service:
+  type: NodePort
+  port: 80
+  nodePort: {{ node_port }}
+
+autoscaling:
+  enabled: true
+  minReplicas: {{ hpa_min_replicas }}
+  maxReplicas: {{ hpa_max_replicas }}
+  targetCPUUtilizationPercentage: {{ hpa_cpu_target }}
+
+serviceAccount:
+  create: true
+{% if irsa_role_arn %}
+  annotations:
+    eks.amazonaws.com/role-arn: {{ irsa_role_arn }}
+{% else %}
+  annotations: {}
+{% endif %}
+
+config:
+  appDataDir: /var/lib/csv-processor
+  maxUploadBytes: "{{ max_upload_bytes }}"
+  rateLimitMaxRequests: "{{ rate_limit_max_requests }}"
+  rateLimitWindowMs: "{{ rate_limit_window_ms }}"
+  s3KeyPrefix: {{ s3_key_prefix }}
+  s3Bucket: {{ s3_bucket | to_json }}
+  s3KmsKeyId: {{ s3_kms_key_id | to_json }}
