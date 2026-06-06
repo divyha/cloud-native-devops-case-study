@@ -11,7 +11,7 @@ jobs:
   app-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -21,7 +21,7 @@ jobs:
   manifests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: azure/setup-helm@v4
         with:
           version: v3.15.4
@@ -39,7 +39,7 @@ jobs:
       - app-test
       - manifests
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: docker build -t cloud-native-csv-processor:ci .
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@0.24.0
